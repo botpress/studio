@@ -1,9 +1,12 @@
+import { createHash, timingSafeEqual } from 'crypto'
 import { UnauthorizedError } from 'common/http'
 import _ from 'lodash'
 import { StudioServices } from 'studio/studio-router'
 import { CustomStudioRouter } from 'studio/utils/custom-studio-router'
 
 import { getDebugScopes, setDebugScopes } from '../debug'
+
+const sha256 = (value: string) => createHash('sha256').update(value).digest()
 
 export class InternalRouter extends CustomStudioRouter {
   constructor(services: StudioServices) {
@@ -17,7 +20,7 @@ export class InternalRouter extends CustomStudioRouter {
 
     const router = this.router
     router.use((req, res, next) => {
-      if (req.headers.authorization !== process.env.INTERNAL_PASSWORD) {
+      if (!timingSafeEqual(sha256(req.headers.authorization ?? ''), sha256(process.env.INTERNAL_PASSWORD!))) {
         return next(new UnauthorizedError('Invalid password'))
       }
 
